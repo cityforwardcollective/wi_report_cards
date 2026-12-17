@@ -4,7 +4,7 @@ library(tidyverse)
 library(glue)
 
 districts <- read_rds("data/districts.rda")
-school_year <- "2024-25"
+school_year <- "2025-26"
 year <- glue("20{str_sub(school_year, -2, -1)}")
 school_id <- read_rds("data/school_id.rda")
 
@@ -86,14 +86,20 @@ get_urls_and_downloads <- function(
     })
 
     if (download_reports) {
-      walk(1:nrow(these_schools), function(j) {
+      # seq_len() so districts with no report cards (e.g., closed
+      # schools still on DPI's list) are skipped instead of erroring
+      walk(seq_len(nrow(these_schools)), function(j) {
         this_url <- these_schools[j, ]
         dist_dir <- glue("report_cards/{this_url$district}")
         if (!dir.exists(dist_dir)) {
           dir.create(dist_dir)
         }
-        # Simple download
-        if (!is.na(this_url$url)) {
+        destfile <- glue(
+          "report_cards/{this_url$district}/{this_url$span_html} School Report Card {school_year}.pdf"
+        )
+        # Simple download, skipping files already downloaded
+        # so the script can be rerun after an interruption
+        if (!is.na(this_url$url) & !file.exists(destfile)) {
           cat(crayon::cyan(
             glue("Downloading: {this_url$district}—{this_url$span_html}"),
             "\n"
@@ -101,9 +107,7 @@ get_urls_and_downloads <- function(
 
           download.file(
             url = this_url$url,
-            destfile = glue(
-              "report_cards/{this_url$district}/{this_url$span_html} School Report Card {school_year}.pdf"
-            ),
+            destfile = destfile,
             mode = "wb" # Use binary mode for non-text files
           )
         }
@@ -115,7 +119,7 @@ get_urls_and_downloads <- function(
 }
 
 # can set inds to interate over with first argument
-public_report_urls <- get_urls_and_downloads(download_reports = FALSE)
+public_report_urls <- get_urls_and_downloads(download_reports = TRUE)
 
 public_report_urls |>
   rename(download_url = url) |>

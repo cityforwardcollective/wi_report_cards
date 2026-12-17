@@ -41,7 +41,10 @@ full_table <- private |>
 
 with_codes <- left_join(
   full_table |>
-    select(-c(download_url, school_name)),
+    select(-download_url) |>
+    # keep the scraped name: it is the PDF's file name, which can differ
+    # from the wisconsink12 school name (truncated names, "/" replaced)
+    rename(file_name = school_name),
   schools |>
     transmute(
       school_year,
@@ -62,11 +65,11 @@ with_codes <- left_join(
 
     link = case_when(
       accurate_agency_type == "Private" ~ glue(
-        "{base}/{district}/{school_name} ",
+        "{base}/{district}/{file_name} ",
         "{report_card_type} School Report Card {school_year}.pdf"
       ),
       TRUE ~ glue(
-        "{base}/{district}/{school_name} ",
+        "{base}/{district}/{file_name} ",
         "School Report Card {school_year}.pdf"
       )
     ),

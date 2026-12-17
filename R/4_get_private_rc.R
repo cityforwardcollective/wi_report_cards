@@ -4,7 +4,7 @@ library(tidyverse)
 library(glue)
 
 districts <- read_rds("data/private_cities.rda")
-school_year <- "2024-25"
+school_year <- "2025-26"
 year <- glue("20{str_sub(school_year, -2, -1)}")
 school_id <- read_rds("data/private_id.rda")
 
@@ -50,13 +50,13 @@ get_urls_and_downloads <- function(
       # HTML content inside <span class="font-agency">
       # gives school name
       span_html <- div |>
-        html_elements("h5") |>
+        html_elements("h3, h5") |>
         html_text(trim = TRUE)
 
       if (length(span_html) == 0) {
         # fallback if no inner children
         span_html <- div |>
-          html_element("h5") |>
+          html_element("h3, h5") |>
           as.character()
       }
 
@@ -68,10 +68,10 @@ get_urls_and_downloads <- function(
       rc_type <- div |>
         html_elements("div.mt-2 a") |>
         html_text(trim = TRUE)
-      this_rc <- rc_type[-which(str_detect(rc_type, "All School Years"))] |>
+      this_rc <- rc_type[!str_detect(rc_type, "All School Years")] |>
         str_remove("School Report Card Detail - ")
 
-      url_link <- url_link[-which(str_detect(url_link, "zipFile"))]
+      url_link <- url_link[!str_detect(url_link, "zipFile")]
 
       safe_filename <- str_replace_all(
         span_html,
@@ -96,26 +96,35 @@ get_urls_and_downloads <- function(
         )
     })
 
+    # flag schools where nothing was found so they are not skipped silently
+    if (nrow(these_schools) == 0) {
+      cat(crayon::red(glue("No report cards found: {this$school_name}"), "\n"))
+    }
+
     if (download_reports) {
-      walk(1:nrow(these_schools), function(j) {
+      walk(seq_len(nrow(these_schools)), function(j) {
         this_url <- these_schools[j, ]
         dist_dir <- glue("report_cards/{this_url$district} Private")
         if (!dir.exists(dist_dir)) {
           dir.create(dist_dir)
         }
-        # Simple download
-        cat(crayon::cyan(
-          glue("Downloading: {this_url$district}—{this_url$span_html}"),
-          "\n"
-        ))
-
-        download.file(
-          url = this_url$url,
-          destfile = glue(
-            "{dist_dir}/{this_url$span_html} {this_url$rc_type} School Report Card {school_year}.pdf"
-          ),
-          mode = "wb" # Use binary mode for non-text files
+        destfile <- glue(
+          "{dist_dir}/{this_url$span_html} {this_url$rc_type} School Report Card {school_year}.pdf"
         )
+        # Simple download, skipping files already downloaded
+        # so the script can be rerun after an interruption
+        if (!file.exists(destfile)) {
+          cat(crayon::cyan(
+            glue("Downloading: {this_url$district}—{this_url$span_html}"),
+            "\n"
+          ))
+
+          download.file(
+            url = this_url$url,
+            destfile = destfile,
+            mode = "wb" # Use binary mode for non-text files
+          )
+        }
       })
     }
 

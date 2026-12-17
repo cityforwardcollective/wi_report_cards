@@ -3,7 +3,7 @@ library(jsonlite)
 library(dplyr)
 library(tidyverse)
 
-url <- "https://apps6.dpi.wi.gov/reportcards/DistrictRead?filterValue=&year=2025"
+url <- "https://apps6.dpi.wi.gov/reportcards/DistrictRead?filterValue=&year=2026"
 
 resp <- GET(
   url,
@@ -35,7 +35,7 @@ print(df)
 
 # Get school codes
 
-url <- "https://apps6.dpi.wi.gov/reportcards/SchoolRead?filterValue=&year=2025&districtAgencyKey="
+url <- "https://apps6.dpi.wi.gov/reportcards/SchoolRead?filterValue=&year=2026&districtAgencyKey="
 
 resp <- GET(
   url,

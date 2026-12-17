@@ -3,7 +3,7 @@ library(jsonlite)
 library(dplyr)
 library(stringr)
 
-url <- "https://apps6.dpi.wi.gov/reportcards/CityRead?filterValue=&year=2025"
+url <- "https://apps6.dpi.wi.gov/reportcards/CityRead?filterValue=&year=2026"
 
 resp <- GET(
   url,
@@ -35,7 +35,7 @@ saveRDS(df, "data/private_cities.rda")
 
 # Get school codes
 
-url <- "https://apps6.dpi.wi.gov/reportcards/PrivateSchoolRead?filterValue=&year=2025&city="
+url <- "https://apps6.dpi.wi.gov/reportcards/PrivateSchoolRead?filterValue=&year=2026&city="
 
 resp <- GET(
   url,
